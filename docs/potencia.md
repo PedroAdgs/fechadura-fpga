@@ -15,6 +15,8 @@ A referência de carga é a FEC-91 de 12 V e 0,5 A. O modelo usa 24 Ω como apro
 
 Execute `make spice`. O alvo salva as medições em `build/spice/potencia.log` e as formas de onda em `build/spice/potencia.dat`. Use `make plot-spice` com gnuplot para gerar `build/spice/potencia.png`. A rotina falha se o modelo deixar corrente indevida na partida, perder o pulso nominal ou exceder os limites simulados de corte e recirculação.
 
+[Gráfico versionado e registro de validação](validacao.md#ensaios-reproduzidos)
+
 ## Próximas decisões de hardware
 
 O limitador físico necessita de temporização independente, polarização que mantenha o gate desligado durante a configuração e inibição na queda e no retorno de alimentação. Para a seleção dos componentes, o 74HCT221 é um candidato a monoestável. Dimensione a janela com as tolerâncias e fugas dos componentes reais, e verifique em bancada se o circuito exige uma nova borda após a partida ou retorno da fonte. O ponto de corte térmico, a corrente real e o movimento serão definidos pela unidade ensaiada. [Datasheet do 74HCT221](https://assets.nexperia.com/documents/data-sheet/74HCT221.pdf)
