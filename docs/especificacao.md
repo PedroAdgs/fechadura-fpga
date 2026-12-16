@@ -45,11 +45,11 @@ Ajuste o clock à placa escolhida. O divisor UART arredonda para o inteiro mais 
 
 - `make test` simula a duração da janela, cancelamento, rearme, pedido retido no reset, UART, inventário de capacidade, IDs de fronteira e a saída manual com falha do leitor. Exercita também score insuficiente, ausência de correspondência, página inválida, capacidade zero, checksum, endereço, comprimento, byte excedente, stop bit e timeout.
 - `make test-core` executa os 33.554.432 vetores do núcleo reaproveitado.
-- `make synth` gera Verilog com GHDL. O GHDL avisa que ignora o atributo `ASYNC_REG`. A ferramenta do FPGA escolhido deve reconhecer os sincronizadores na implementação física. [Referência do atributo no Vivado](https://docs.amd.com/r/2026.1-English/ug912-vivado-properties/ASYNC_REG)
+- `make synth` gera Verilog com GHDL. O GHDL avisa que ignora o atributo `ASYNC_REG`. A verificação da colocação dos sincronizadores integra a validação física. [Referência do atributo no Vivado](https://docs.amd.com/r/2026.1-English/ug912-vivado-properties/ASYNC_REG)
 
 ## Da simulação para a bancada
 
-1. Escolher a placa e o leitor pelo modelo e revisão. Definir clock, tensão de I/O, alimentação, atribuições de pinos e programação persistente conforme os manuais.
+1. Conferir a revisão física da [Tang Nano 1K](tang-nano-1k.md), identificar o lote do AS608 e ensaiar a programação.
 2. Confirmar os níveis da UART e verificar o comando com analisador lógico ou indicador, antes de experimentar carga de potência.
-3. Projetar o estágio de potência com nível desligado definido na partida e em reset, limitação de pulso independente do FPGA e caminho para a energia indutiva no desligamento. Para a primeira prova, observar a saída com carga de teste e ensaiar as condições de partida, reset e perda de clock. [Nota da TI sobre cargas indutivas](https://www.ti.com/document-viewer/lit/html/snvaa45)
+3. Construir e ensaiar o [estágio de potência](potencia.md) com uma carga de teste. Verificar a partida, reset e perda de clock.
 4. Ensaiar a unidade da tranca e medir corrente, tensão de desligamento, duração do pulso, rearme, temperatura e retorno mecânico. A capacidade máxima de cadastros depende da variante do leitor e da sua busca em base cheia.

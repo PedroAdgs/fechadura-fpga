@@ -26,9 +26,9 @@ architecture rtl of leitor_digital is
     signal comando : comando_t := le_parametros;
     signal limite_busca : natural range 0 to 4095 := 0;
     signal aguarda_retirada : boolean := true;
-    signal ciclo_partida : natural range 0 to PARTIDA_CICLOS - 1 := 0;
-    signal ciclo_consulta : natural range 0 to CONSULTA_CICLOS - 1 := 0;
-    signal ciclo_validade : natural range 0 to VALIDADE_CICLOS - 1 := 0;
+    constant MAX_CICLOS : positive := maximum(PARTIDA_CICLOS, maximum(CONSULTA_CICLOS, VALIDADE_CICLOS));
+    -- Os estados temporizados são mutuamente exclusivos.
+    signal ciclo : natural range 0 to MAX_CICLOS - 1 := 0;
 begin
     link_ativo <= '1' when estado /= partida and reset = '0' else '0';
     cmd_valido <= '1' when estado = solicita else '0';
@@ -44,9 +44,7 @@ begin
             if reset = '1' then
                 estado <= partida;
                 comando <= le_parametros;
-                ciclo_partida <= 0;
-                ciclo_consulta <= 0;
-                ciclo_validade <= 0;
+                ciclo <= 0;
                 limite_busca <= 0;
                 aguarda_retirada <= true;
                 id <= (others => '0');
@@ -58,10 +56,11 @@ begin
             else
                 case estado is
                     when partida =>
-                        if ciclo_partida = PARTIDA_CICLOS - 1 then
+                        if ciclo = PARTIDA_CICLOS - 1 then
+                            ciclo <= 0;
                             estado <= solicita;
                         else
-                            ciclo_partida <= ciclo_partida + 1;
+                            ciclo <= ciclo + 1;
                         end if;
                     when solicita =>
                         if cmd_pronto = '1' then
@@ -121,26 +120,27 @@ begin
                                         else
                                             conf <= x"F";
                                         end if;
-                                        ciclo_validade <= 0;
+                                        ciclo <= 0;
                                         estado <= publica;
                                     end if;
                             end case;
                         end if;
                     when intervalo =>
-                        if ciclo_consulta = CONSULTA_CICLOS - 1 then
-                            ciclo_consulta <= 0;
+                        if ciclo = CONSULTA_CICLOS - 1 then
+                            ciclo <= 0;
                             comando <= captura;
                             estado <= solicita;
                         else
-                            ciclo_consulta <= ciclo_consulta + 1;
+                            ciclo <= ciclo + 1;
                         end if;
                     when publica =>
-                        if ciclo_validade = VALIDADE_CICLOS - 1 then
+                        if ciclo = VALIDADE_CICLOS - 1 then
+                            ciclo <= 0;
                             id <= (others => '0');
                             conf <= (others => '0');
                             estado <= intervalo;
                         else
-                            ciclo_validade <= ciclo_validade + 1;
+                            ciclo <= ciclo + 1;
                         end if;
                     when erro =>
                         id <= (others => '0');

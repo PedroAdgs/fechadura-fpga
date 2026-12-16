@@ -1,0 +1,86 @@
+* Modelo comportamental: buffer lógico, janela independente e bobina R-L.
+* O RC normalizado representa a temporização externa, sem escolher o CI físico.
+Vfonte +12v 0 12
+Vbuffer +5v 0 PWL(0 0 20m 5)
+Vfpga origem 0 PWL(0 0 100m 0 100.001m 3.3 1100m 3.3 1100.001m 0
++ 1500m 0 1500.001m 3.3 3400m 3.3 3400.001m 0)
+Vio ativo 0 PWL(0 0 70m 0 70.001m 1)
+Sio origem coil_drive ativo 0 ch_gpio
+Rpulldown coil_drive 0 100k
+.model ch_gpio sw(ron=25 roff=1e10 vt=0.5 vh=0)
+
+.subckt acionador alimentacao buffer comando gate dreno corrente params: Lcoil=50m Ctimer=1u
+* Limiar TTL de 2 V no modelo. Janela fecha após o RC atingir 0,74.
+Bpedido req 0 v=ternary_fcn(v(comando)>=2,1,0)
+Brepouso repouso 0 v=1-v(req)
+Rtimer req t 1Meg
+Ctimer t 0 {Ctimer}
+Srearme t 0 repouso 0 chave_rearme
+.model chave_rearme sw(ron=25 roff=1e12 vt=0.5 vh=0)
+Bbuffer saida 0 v=ternary_fcn(v(buffer)>=4.5 && v(req)>0.5 && v(t)<0.74,v(buffer),0)
+Rgate saida gate 1k
+Rgateoff gate 0 100k
+Cgate gate 0 2n
+* Chave idealizada condicionada por VGS, com RDS(on) de 35 mΩ.
+Sfet dreno 0 gate 0 chave_fet
+.model chave_fet sw(ron=35m roff=1e9 vt=4 vh=0)
+Vmedida alimentacao r 0
+Rbobina r l 24
+Lbobina l dreno {Lcoil}
+Dretorno dreno alimentacao diodo_retorno
+.model diodo_retorno d(is=2u n=1.5 rs=0.07 bv=40 ibv=1m)
+* Diagnóstico para exportar a corrente da bobina como vetor.
+Bmedida corrente 0 v=i(Vmedida)
+.ends
+
+Xnom +12v +5v coil_drive gate_nom dreno_nom i_nom acionador
+Xmin +12v +5v coil_drive gate_min dreno_min i_min acionador Lcoil=10m Ctimer=0.8u
+Xmax +12v +5v coil_drive gate_max dreno_max i_max acionador Lcoil=150m Ctimer=1.2u
+
+.control
+tran 50u 3.6 0 50u
+meas tran i_partida MAX v(i_nom) FROM=0 TO=95m
+meas tran i_nominal AVG v(i_nom) FROM=500m TO=1
+meas tran v_dreno_max MAX v(dreno_max) FROM=1.1 TO=1.2
+meas tran inicio_pulso WHEN v(gate_nom)=4 RISE=1
+meas tran fim_pulso WHEN v(gate_nom)=4 FALL=1
+meas tran fim_corrente_min WHEN v(i_min)=0.01 FALL=1 TD=1.1
+meas tran fim_corrente_nom WHEN v(i_nom)=0.01 FALL=1 TD=1.1
+meas tran fim_corrente_max WHEN v(i_max)=0.01 FALL=1 TD=1.1
+meas tran limite_inicio WHEN v(gate_min)=4 RISE=2
+meas tran limite_min WHEN v(gate_min)=4 FALL=2
+meas tran limite_nom WHEN v(gate_nom)=4 FALL=2
+meas tran limite_max WHEN v(gate_max)=4 FALL=2
+meas tran i_apos_limite MAX v(i_max) FROM=3.22 TO=3.39
+let pulso_normal = fim_pulso-inicio_pulso
+let corte_min = limite_min-limite_inicio
+let corte_nom = limite_nom-limite_inicio
+let corte_max = limite_max-limite_inicio
+let decaimento_min = fim_corrente_min-fim_pulso
+let decaimento_nom = fim_corrente_nom-fim_pulso
+let decaimento_max = fim_corrente_max-fim_pulso
+print pulso_normal corte_min corte_nom corte_max decaimento_min decaimento_nom decaimento_max
+
+if (i_partida > 0.001) | (i_apos_limite > 0.001)
+    echo FALHA: corrente fora da janela
+    quit 1
+end
+if (i_nominal < 0.48) | (i_nominal > 0.51) | (v_dreno_max > 13)
+    echo FALHA: corrente nominal ou transiente fora do modelo
+    quit 1
+end
+if (pulso_normal < 0.999) | (pulso_normal > 1.001)
+    echo FALHA: a janela externa alterou o pulso normal
+    quit 1
+end
+if (corte_min < 1.03) | (corte_max > 1.65) | (decaimento_max > 0.030)
+    echo FALHA: limite externo ou decaimento fora do modelo
+    quit 1
+end
+set wr_singlescale
+set wr_vecnames
+wrdata potencia.dat v(coil_drive) v(gate_nom) v(i_nom) v(i_max) v(dreno_max)
+echo OK: partida em alta impedancia, pulso normal e corte com GPIO mantido
+quit 0
+.endc
+.end

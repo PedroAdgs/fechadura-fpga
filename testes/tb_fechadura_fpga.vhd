@@ -5,9 +5,20 @@ use std.env.finish;
 use work.ef01_pkg.all;
 
 entity tb_fechadura_fpga is
+    generic (TESTAR_TANG_NANO_1K : boolean := false);
 end entity;
 
 architecture teste of tb_fechadura_fpga is
+    function frequencia return positive is
+    begin
+        if TESTAR_TANG_NANO_1K then
+            return 27_000_000;
+        end if;
+        return 2_000_000;
+    end function;
+
+    constant CLOCK_HZ : positive := frequencia;
+    constant T_CLK : time := 1 sec / CLOCK_HZ;
     constant T_BIT : time := 17_361 ns;
     constant SIM_PULSO : time := 2 ms;
     constant SIM_VALID : time := 6 ms;
@@ -19,10 +30,10 @@ architecture teste of tb_fechadura_fpga is
     signal valido, falha, auth, unlock, alarm, coil : std_logic;
     signal pulsos : natural := 0;
 begin
-    clk <= not clk after 250 ns;
+    clk <= not clk after T_CLK / 2;
     dut : entity work.fechadura_fpga
         generic map (
-            CLOCK_HZ => 2_000_000, PARTIDA_MS => 2, CONSULTA_MS => 1,
+            CLOCK_HZ => CLOCK_HZ, PARTIDA_MS => 2, CONSULTA_MS => 1,
             TIMEOUT_MS => 15, VALIDADE_MS => 6, PULSO_MS => 2, REARME_MS => 1
         )
         port map (
@@ -31,6 +42,30 @@ begin
             id => id, conf => conf, valid_scan => valido, falha_leitor => falha,
             auth => auth, unlock => unlock, alarm => alarm, coil_drive => coil
         );
+
+    placa : if TESTAR_TANG_NANO_1K generate
+        signal placa_tx, placa_coil, placa_alarm, led_auth_n, led_falha_n : std_logic;
+    begin
+        tang : entity work.fechadura_tang_nano_1k
+            generic map (
+                PARTIDA_MS => 2, CONSULTA_MS => 1, TIMEOUT_MS => 15,
+                VALIDADE_MS => 6, PULSO_MS => 2, REARME_MS => 1
+            )
+            port map (
+                clk => clk, reset_n => not reset, leitor_rx => sensor_tx, leitor_tx => placa_tx,
+                botao_n => not btn, reed_n => not porta, tamper => tamper, nt => not x"9",
+                coil_drive => placa_coil, alarm => placa_alarm,
+                led_auth_n => led_auth_n, led_falha_n => led_falha_n
+            );
+
+        process
+        begin
+            wait until falling_edge(clk);
+            assert placa_tx = sensor_rx and placa_coil = coil and placa_alarm = alarm
+                   and led_auth_n = not auth and led_falha_n = not falha
+                report "interface da Tang Nano 1K divergiu do núcleo" severity failure;
+        end process;
+    end generate;
 
     process (coil)
     begin
@@ -196,7 +231,7 @@ begin
         assert valido = '1' and id = x"FFF" and conf = x"F" and auth = '1'
             report "publicacao do ID 4095 e normalizacao do score" severity failure;
         wait until coil = '0' for 3 ms;
-        assert now - inicio = SIM_PULSO and unlock = '1'
+        assert abs(now - inicio - SIM_PULSO) < T_CLK and unlock = '1'
             report "pulso deve expirar com pedido ainda presente" severity failure;
         wait until valido = '0' for SIM_VALID;
         assert valido = '0' and pulsos = 1 report "fim do quadro e ausencia de pulso repetido" severity failure;
@@ -287,6 +322,21 @@ begin
         wait for 2 ms;
         assert coil = '0' and pulsos = total + 1 report "tamper sem repeticao" severity failure;
 
+        btn <= '0';
+        wait for 1100 us;
+        btn <= '1';
+        wait until coil = '1' for 10 us;
+        assert coil = '1' report "botoeira após rearme" severity failure;
+        porta <= '0';
+        wait for 2 us;
+        assert coil = '0' and unlock = '0' report "reed deve cortar o pulso em curso" severity failure;
+        porta <= '1';
+        wait for 2 ms;
+        assert coil = '0' and pulsos = total + 2 report "fechar a porta sem repetir pulso" severity failure;
+
+        if TESTAR_TANG_NANO_1K then
+            report "Tang Nano 1K: interface VHDL equivalente ao núcleo em 27 MHz";
+        end if;
         report "Integracao UART: comandos EF01, fronteiras, temporizacao e falhas verificados";
         finish;
     end process;
