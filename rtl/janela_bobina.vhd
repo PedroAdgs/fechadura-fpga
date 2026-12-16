@@ -16,8 +16,8 @@ end entity;
 architecture rtl of janela_bobina is
     type estado_t is (aguarda_repouso, armada, acionada);
     signal estado : estado_t := aguarda_repouso;
-    signal ciclo_pulso : natural range 0 to PULSO_CICLOS - 1 := 0;
-    signal ciclo_repouso : natural range 0 to REARME_CICLOS - 1 := 0;
+    constant MAX_CICLOS : positive := maximum(PULSO_CICLOS, REARME_CICLOS);
+    signal ciclo : natural range 0 to MAX_CICLOS - 1 := 0;
 begin
     coil_drive <= '1' when estado = acionada and pedido = '1'
                            and permissao = '1' and reset = '0' else '0';
@@ -27,22 +27,20 @@ begin
         if rising_edge(clk) then
             if reset = '1' then
                 estado <= aguarda_repouso;
-                ciclo_pulso <= 0;
-                ciclo_repouso <= 0;
+                ciclo <= 0;
             else
                 case estado is
                     when aguarda_repouso =>
                         if pedido = '1' then
-                            ciclo_repouso <= 0;
-                        elsif ciclo_repouso = REARME_CICLOS - 1 then
+                            ciclo <= 0;
+                        elsif ciclo = REARME_CICLOS - 1 then
                             estado <= armada;
                         else
-                            ciclo_repouso <= ciclo_repouso + 1;
+                            ciclo <= ciclo + 1;
                         end if;
                     when armada =>
                         if pedido = '1' then
-                            ciclo_pulso <= 0;
-                            ciclo_repouso <= 0;
+                            ciclo <= 0;
                             if permissao = '1' then
                                 estado <= acionada;
                             else
@@ -51,10 +49,11 @@ begin
                         end if;
                     when acionada =>
                         if pedido = '0' or permissao = '0'
-                           or ciclo_pulso = PULSO_CICLOS - 1 then
+                           or ciclo = PULSO_CICLOS - 1 then
+                            ciclo <= 0;
                             estado <= aguarda_repouso;
                         else
-                            ciclo_pulso <= ciclo_pulso + 1;
+                            ciclo <= ciclo + 1;
                         end if;
                 end case;
             end if;

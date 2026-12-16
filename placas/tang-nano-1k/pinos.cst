@@ -1,0 +1,35 @@
+// Sipeed Tang Nano 1K, GW1NZ-LV1QN48C6/I5.
+// Clock, botão A e LEDs segundo o exemplo oficial da placa.
+IO_LOC "clk" 47;
+IO_PORT "clk" IO_TYPE=LVCMOS33;
+IO_LOC "reset_n" 13;
+IO_PORT "reset_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "led_auth_n" 11;
+IO_PORT "led_auth_n" IO_TYPE=LVCMOS33;
+IO_LOC "led_falha_n" 9;
+IO_PORT "led_falha_n" IO_TYPE=LVCMOS33;
+
+IO_LOC "leitor_rx" 23;
+IO_PORT "leitor_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "leitor_tx" 22;
+IO_PORT "leitor_tx" IO_TYPE=LVCMOS33;
+
+IO_LOC "botao_n" 18;
+IO_PORT "botao_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "reed_n" 17;
+IO_PORT "reed_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "tamper" 16;
+IO_PORT "tamper" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "nt[0]" 28;
+IO_PORT "nt[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "nt[1]" 35;
+IO_PORT "nt[1]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "nt[2]" 34;
+IO_PORT "nt[2]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "nt[3]" 20;
+IO_PORT "nt[3]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+IO_LOC "coil_drive" 19;
+IO_PORT "coil_drive" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_LOC "alarm" 29;
+IO_PORT "alarm" IO_TYPE=LVCMOS33;

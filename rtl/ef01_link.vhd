@@ -32,8 +32,8 @@ architecture rtl of ef01_link is
     signal indice_rx : natural range 0 to 27 := 0;
     signal tamanho : positive range 1 to 17 := 1;
     signal soma : checksum_t := (others => '0');
-    signal prazo : natural range 0 to TIMEOUT_CICLOS - 1 := 0;
-    signal quietude : natural range 0 to SILENCIO_CICLOS - 1 := 0;
+    constant MAX_CICLOS : positive := maximum(TIMEOUT_CICLOS, SILENCIO_CICLOS);
+    signal ciclo : natural range 0 to MAX_CICLOS - 1 := 0;
 begin
     cmd_pronto <= '1' when estado = ocioso and habilitado = '1' and reset = '0' else '0';
     falha <= '1' when estado = erro else '0';
@@ -70,16 +70,16 @@ begin
                         end if;
                     when aguarda_tx =>
                         if tx_pronto = '1' then
-                            prazo <= 0;
+                            ciclo <= 0;
                             indice_rx <= 0;
                             soma <= to_unsigned(7 + tamanho + 2, soma'length);
                             estado <= recebe;
                         end if;
                     when recebe =>
-                        if prazo = TIMEOUT_CICLOS - 1 then
+                        if ciclo = TIMEOUT_CICLOS - 1 then
                             estado <= erro;
                         else
-                            prazo <= prazo + 1;
+                            ciclo <= ciclo + 1;
                             if rx_valido = '1' then
                                 if indice_rx <= 8 then
                                     case indice_rx is
@@ -104,7 +104,7 @@ begin
                                         estado <= erro;
                                     end if;
                                 elsif unsigned(rx_dado) = soma(7 downto 0) then
-                                    quietude <= 0;
+                                    ciclo <= 0;
                                     estado <= silencio;
                                 else
                                     estado <= erro;
@@ -112,11 +112,11 @@ begin
                             end if;
                         end if;
                     when silencio =>
-                        if quietude = SILENCIO_CICLOS - 1 then
+                        if ciclo = SILENCIO_CICLOS - 1 then
                             ack_valido <= '1';
                             estado <= ocioso;
                         else
-                            quietude <= quietude + 1;
+                            ciclo <= ciclo + 1;
                         end if;
                     when erro =>
                         null;
