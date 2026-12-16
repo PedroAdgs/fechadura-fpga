@@ -36,11 +36,12 @@ synth: analisar
 
 tang-nano-1k: analisar
 	mkdir -p "$(BUILD_TANG)"
+	cp "$(PLACA)/pinos.cst" "$(BUILD_TANG)/pinos.cst"
 	rm -f "$(BUILD_TANG)/fechadura.fs"
 	cd "$(BUILD)" && "$(GHDL)" synth $(GHDL_FLAGS) --out=verilog fechadura_tang_nano_1k > "$(BUILD_TANG)/fechadura.v"
 	cd "$(BUILD_TANG)" && "$(YOSYS)" -Q -q -l sintese.log -p 'read_verilog fechadura.v; synth_gowin -top fechadura_tang_nano_1k -noalu -nowidelut -json sintese.json'
 	cd "$(BUILD_TANG)" && "$(NEXTPNR_GOWIN)" --quiet --device 'GW1NZ-LV1QN48C6/I5' \
-		--vopt family=GW1NZ-1 --vopt "cst=$(abspath $(PLACA)/pinos.cst)" --freq 27 \
+		--vopt family=GW1NZ-1 --vopt cst=pinos.cst --freq 27 \
 		--json sintese.json --write roteado.json --report relatorio.json --log roteamento.log
 	cd "$(BUILD_TANG)" && "$(GOWIN_PACK)" -d GW1NZ-1 -o fechadura.fs roteado.json
 
