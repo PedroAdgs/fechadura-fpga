@@ -14,8 +14,8 @@ entity leitor_digital is
         capacidade : out natural range 0 to 4095;
         cmd_pronto, ack_valido, falha_link : in std_logic;
         ack : in payload_ack_t;
-        id : out std_logic_vector(11 downto 0);
-        conf : out std_logic_vector(3 downto 0);
+        id : out std_logic_vector(11 downto 0) := (others => '0');
+        conf : out std_logic_vector(3 downto 0) := (others => '0');
         valid_scan, falha : out std_logic
     );
 end entity;
@@ -53,6 +53,8 @@ begin
                 conf <= (others => '0');
             elsif falha_link = '1' then
                 estado <= erro;
+                id <= (others => '0');
+                conf <= (others => '0');
             else
                 case estado is
                     when partida =>
